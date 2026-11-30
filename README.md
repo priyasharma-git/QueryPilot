@@ -2,16 +2,19 @@
 
 **Ask questions. Get SQL. Explore data.**
 
-QueryPilot is a small Streamlit app that turns plain-English questions into SQLite queries, explains the SQL, and lets you run it against a sample company database.
+QueryPilot is a small Streamlit app that turns plain-English questions into SQLite queries, explains the SQL, validates it, and lets you run it against a sample company database.
 
 ## Features
 
 - Creates a sample SQLite database with `employees`, `departments`, and `projects` tables on first launch.
-- Reads the schema directly from SQLite.
-- Uses an OpenAI-compatible chat completions API to generate a SQLite SELECT query and a short explanation.
-- Displays SQL before execution and renders results in a Pandas dataframe.
-- Runs against a read-only database connection and uses SQLite's authorizer to block write and schema-changing operations.
-- Includes example questions to try immediately.
+- Reads the schema directly from SQLite and supplies it to an OpenAI-compatible LLM.
+- Generates a SQLite SELECT query and a short natural-language explanation.
+- Validates generated SQL against SQLite before execution.
+- Uses a bounded self-correction loop: if SQLite reports a syntax or schema error, the LLM gets the error and can try to fix the query up to two times.
+- Shows the final SQL for review before execution; failed validation prevents execution.
+- Opens the database in read-only mode and uses SQLite's authorizer to block write and schema-changing operations.
+- Persists query history in SQLite and lets you restore recent queries, save favourites, and delete history entries.
+- Renders query results in a Pandas dataframe.
 
 ## Project structure
 
@@ -20,9 +23,9 @@ QueryPilot/
 ├── app.py                  # Streamlit UI and application flow
 ├── core/
 │   ├── __init__.py
-│   ├── database.py         # SQLite setup and sample data
+│   ├── database.py         # Demo database and query history persistence
 │   ├── schema.py           # Live schema extraction
-│   ├── llm.py              # LLM API and SQL generation
+│   ├── llm.py              # SQL generation and correction requests
 │   └── sql_validator.py    # Read-only SQL validation and execution
 ├── .env.example
 ├── .gitignore
@@ -85,7 +88,7 @@ Never commit your real `.env` file or API key.
 
 ## Safety note
 
-The app is a local demo, not a production SQL execution service. It accepts only a single `SELECT`/read-only statement, opens SQLite in read-only mode, and applies a SQLite authorizer as a second guard. Review generated SQL before executing it. Do not point this demo at sensitive or production databases.
+This is a local portfolio demo, not a production SQL execution service. The app accepts a single SELECT/read-only statement, opens SQLite in read-only mode, and applies a SQLite authorizer as a second guard. Generated SQL is validated before it can be executed through the UI. Review the SQL yourself, and do not point this demo at sensitive or production databases.
 
 ## Stack
 
