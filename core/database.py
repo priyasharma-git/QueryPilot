@@ -27,6 +27,15 @@ def initialize_database(db_path: Path) -> None:
             budget INTEGER NOT NULL,
             lead_employee_id INTEGER REFERENCES employees(id)
         );
+        CREATE TABLE IF NOT EXISTS query_history (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            question TEXT NOT NULL,
+            sql TEXT NOT NULL,
+            explanation TEXT,
+            status TEXT NOT NULL DEFAULT 'ready',
+            is_saved INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
         """)
         if conn.execute("SELECT COUNT(*) FROM departments").fetchone()[0] == 0:
             conn.executemany("INSERT INTO departments VALUES (?, ?, ?)", [
@@ -52,3 +61,43 @@ def initialize_database(db_path: Path) -> None:
                 (4, "Billing Modernisation", 3, "Planning", 640000, 5),
                 (5, "Mobile Experience", 4, "Active", 720000, 3),
             ])
+
+
+def record_query(db_path: Path, question: str, sql: str, explanation: str, status: str = "ready") -> int:
+    """Persist a generated query and return its history ID."""
+    with sqlite3.connect(db_path) as conn:
+        cursor = conn.execute(
+            "INSERT INTO query_history (question, sql, explanation, status) VALUES (?, ?, ?, ?)",
+            (question, sql, explanation, status),
+        )
+        return int(cursor.lastrowid)
+
+
+def list_queries(db_path: Path, saved_only: bool = False, limit: int = 30) -> list[dict]:
+    """Return recent history, or saved queries, newest first."""
+    with sqlite3.connect(db_path) as conn:
+        conn.row_factory = sqlite3.Row
+        if saved_only:
+            rows = conn.execute(
+                "SELECT * FROM query_history WHERE is_saved = 1 ORDER BY created_at DESC, id DESC LIMIT ?",
+                (limit,),
+            ).fetchall()
+        else:
+            rows = conn.execute(
+                "SELECT * FROM query_history ORDER BY created_at DESC, id DESC LIMIT ?",
+                (limit,),
+            ).fetchall()
+        return [dict(row) for row in rows]
+
+
+def set_query_saved(db_path: Path, query_id: int, saved: bool) -> None:
+    with sqlite3.connect(db_path) as conn:
+        conn.execute(
+            "UPDATE query_history SET is_saved = ? WHERE id = ?",
+            (int(saved), query_id),
+        )
+
+
+def delete_query(db_path: Path, query_id: int) -> None:
+    with sqlite3.connect(db_path) as conn:
+        conn.execute("DELETE FROM query_history WHERE id = ?", (query_id,))
