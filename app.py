@@ -6,6 +6,9 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 from openai import OpenAI
+from dotenv import load_dotenv
+
+load_dotenv()
 
 DB_PATH = Path(__file__).with_name("querypilot.db")
 EXAMPLES = [
@@ -133,7 +136,6 @@ def generate_sql(question, schema):
                 "content": f"Database schema:\n{schema}\n\nQuestion: {question}",
             },
         ],
-        response_format={"type": "json_object"},
     )
     import json
     payload = json.loads(response.choices[0].message.content or "{}")
@@ -209,7 +211,7 @@ with st.sidebar:
     st.markdown("**Sample database**")
     st.caption("SQLite · 3 tables · read-only queries")
     st.markdown("**Tables**")
-    st.code("employees\\ndepartments\\nprojects", language="text")
+    st.code("employees\ndepartments\nprojects", language="text")
     st.divider()
     st.markdown("**Try asking**")
     for example in EXAMPLES:
@@ -252,7 +254,8 @@ if st.session_state.get("generated_sql"):
     st.markdown("### Generated query")
     st.code(st.session_state.generated_sql, language="sql")
     if st.session_state.get("explanation"):
-        st.markdown(f'<div class="panel"><span class="eyebrow">Query explanation</span><p style="margin:.45rem 0 0">{st.session_state.explanation}</p></div>', unsafe_allow_html=True)
+        st.markdown("**Query explanation**")
+        st.write(st.session_state.explanation)
     st.write("")
     if st.button("▶  Execute query", type="primary"):
         try:
