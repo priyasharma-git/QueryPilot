@@ -38,7 +38,7 @@ DENIED_ACTIONS = {
 
 def execute_read_only(sql: str, db_path: Path) -> pd.DataFrame:
     """Run one read-only query against SQLite and return its rows."""
-    if not sql or not re.match(r"^(SELECT|WITH)\\b", sql, flags=re.IGNORECASE):
+    if not sql or not re.match(r"^(SELECT|WITH)\b", sql, flags=re.IGNORECASE):
         raise ValueError("Only a single SELECT query is allowed.")
 
     connection = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
