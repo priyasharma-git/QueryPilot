@@ -13,6 +13,23 @@ QueryPilot is a small Streamlit app that turns plain-English questions into SQLi
 - Runs against a read-only database connection and uses SQLite's authorizer to block write and schema-changing operations.
 - Includes example questions to try immediately.
 
+## Project structure
+
+```text
+QueryPilot/
+├── app.py                  # Streamlit UI and application flow
+├── core/
+│   ├── __init__.py
+│   ├── database.py         # SQLite setup and sample data
+│   ├── schema.py           # Live schema extraction
+│   ├── llm.py              # LLM API and SQL generation
+│   └── sql_validator.py    # Read-only SQL validation and execution
+├── .env.example
+├── .gitignore
+├── requirements.txt
+└── README.md
+```
+
 ## Quick start
 
 Requires Python 3.9 or newer.
@@ -25,7 +42,7 @@ Requires Python 3.9 or newer.
    source .venv/bin/activate
    ```
 
-   On Windows, activate with `.venv\Scripts\activate`.
+   On Windows, activate with `.venv\\Scripts\\activate`.
 
 3. Install dependencies:
 
@@ -47,7 +64,7 @@ Requires Python 3.9 or newer.
    streamlit run app.py
    ```
 
-The SQLite database file (`querypilot.db`) is created automatically next to `app.py` the first time the app starts.
+The SQLite database file (`querypilot.db`) is created automatically in the project directory the first time the app starts.
 
 ## Configuration
 
