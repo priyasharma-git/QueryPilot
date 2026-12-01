@@ -205,7 +205,9 @@ with hint_col:
     )
 
 if generate_clicked:
-    if upload_error:\n        st.warning(upload_error)\n    elif not question.strip():
+    if upload_error:
+        st.warning(upload_error)
+    elif not question.strip():
         st.warning("Enter a question first.")
     else:
         with st.spinner("Generating and checking SQL…"):
