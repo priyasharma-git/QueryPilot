@@ -176,6 +176,8 @@ with st.sidebar:
     else:
         st.caption("No query history yet.")
 
+schema = get_schema(active_db_path) if not upload_error else ""
+
 st.markdown("""
 <div class="hero">
   <div class="eyebrow">Your database, in plain English</div>
