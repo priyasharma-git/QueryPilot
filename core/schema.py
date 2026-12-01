@@ -4,7 +4,7 @@ from pathlib import Path
 
 def get_schema(db_path: Path) -> str:
     """Read table and view definitions, including declared relationships."""
-    with sqlite3.connect(db_path) as conn:
+    with sqlite3.connect(Path(db_path).resolve().as_uri() + "?mode=ro", uri=True) as conn:
         objects = conn.execute("""
             SELECT type, name, sql
             FROM sqlite_master
@@ -34,7 +34,7 @@ def get_schema(db_path: Path) -> str:
 
 def get_table_names(db_path: Path) -> list[str]:
     """Return user-defined tables and views for display in the UI."""
-    with sqlite3.connect(db_path) as conn:
+    with sqlite3.connect(Path(db_path).resolve().as_uri() + "?mode=ro", uri=True) as conn:
         rows = conn.execute("""
             SELECT name FROM sqlite_master
             WHERE type IN ('table', 'view')
