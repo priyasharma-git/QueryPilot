@@ -73,6 +73,7 @@ with st.sidebar:
         key="database_source_choice",
     )
     if source_choice == "Upload my own":
+        database_key = "upload:pending"
         uploaded_file = st.file_uploader(
             "Choose a SQLite database",
             type=["db", "sqlite", "sqlite3"],
