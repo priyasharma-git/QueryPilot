@@ -113,7 +113,7 @@ with st.sidebar:
 
     if st.session_state.get("last_database_key") != database_key:
         for state_key in (
-            "generated_sql", "explanation", "generated_for", "validation_error",
+            "generated_sql", "sql_editor", "explanation", "generated_for", "validation_error",
             "query_result", "query_error", "active_query_id", "correction_count",
         ):
             st.session_state.pop(state_key, None)
@@ -140,6 +140,7 @@ with st.sidebar:
             item = saved_labels[selected_saved]
             st.session_state.question = item["question"]
             st.session_state.generated_sql = item["sql"]
+            st.session_state.sql_editor = item["sql"]
             st.session_state.explanation = item["explanation"] or ""
             st.session_state.generated_for = item["question"]
             st.session_state.active_query_id = item["id"]
@@ -165,6 +166,7 @@ with st.sidebar:
                 item = history_labels[selected_history]
                 st.session_state.question = item["question"]
                 st.session_state.generated_sql = item["sql"]
+                st.session_state.sql_editor = item["sql"]
                 st.session_state.explanation = item["explanation"] or ""
                 st.session_state.generated_for = item["question"]
                 st.session_state.active_query_id = item["id"]
@@ -243,6 +245,7 @@ if generate_clicked:
                     DB_PATH, question.strip(), sql, explanation, status, database_key
                 )
                 st.session_state.generated_sql = sql
+                st.session_state.sql_editor = sql
                 st.session_state.explanation = explanation
                 st.session_state.generated_for = question.strip()
                 st.session_state.active_query_id = query_id
@@ -273,7 +276,12 @@ if st.session_state.get("generated_sql"):
         )
     else:
         st.caption("Query passed SQLite validation.")
-    st.code(st.session_state.generated_sql, language="sql")
+    edited_sql = st.text_area(
+        "Edit SQL before execution",
+        key="sql_editor",
+        height=190,
+        help="You can modify the generated SQL. Every execution is still checked by the read-only SQL validator.",
+    )
     if st.session_state.get("explanation"):
         st.markdown("**Query explanation**")
         st.write(st.session_state.explanation)
@@ -291,14 +299,24 @@ if st.session_state.get("generated_sql"):
             set_query_saved(DB_PATH, active_id, not current_saved, database_key)
             st.rerun()
     with execute_col:
-        can_execute = not st.session_state.get("validation_error")
-        if st.button("▶  Execute query", type="primary", disabled=not can_execute):
+        if st.button("▶  Execute SQL", type="primary"):
             try:
-                with st.spinner("Running read-only query…"):
+                with st.spinner("Validating and running read-only SQL…"):
                     st.session_state.query_result = execute_read_only(
-                        st.session_state.generated_sql, active_db_path
+                        edited_sql, active_db_path
                     )
                 st.session_state.query_error = None
+                if edited_sql.strip() != st.session_state.generated_sql.strip():
+                    edited_id = record_query(
+                        DB_PATH,
+                        st.session_state.get("generated_for", question),
+                        edited_sql,
+                        "Manually edited SQL",
+                        "ready",
+                        database_key,
+                    )
+                    st.session_state.active_query_id = edited_id
+                    st.session_state.generated_sql = edited_sql
             except ValueError as exc:
                 st.session_state.query_error = str(exc)
                 st.session_state.query_result = None
