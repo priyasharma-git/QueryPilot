@@ -120,9 +120,12 @@ with st.sidebar:
 
     st.divider()
     st.markdown("**Try asking**")
-    for index, example in enumerate(EXAMPLES):
-        if st.button(example, key=f"example_{index}", use_container_width=True):
-            st.session_state.question = example
+    if database_key == "sample":
+        for index, example in enumerate(EXAMPLES):
+            if st.button(example, key=f"example_{index}", use_container_width=True):
+                st.session_state.question = example
+    else:
+        st.caption("Ask a question about any table or view in your uploaded database.")
 
     st.divider()
     st.markdown("**Saved queries**")
