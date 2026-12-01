@@ -236,7 +236,7 @@ if generate_clicked:
 
                 status = "ready" if validation_error is None else validation_error
                 query_id = record_query(
-                    DB_PATH, question.strip(), sql, explanation, status
+                    DB_PATH, question.strip(), sql, explanation, status, database_key
                 )
                 st.session_state.generated_sql = sql
                 st.session_state.explanation = explanation
