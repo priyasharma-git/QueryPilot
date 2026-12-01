@@ -276,7 +276,7 @@ if st.session_state.get("generated_sql"):
 
     active_id = st.session_state.get("active_query_id")
     current_saved = any(
-        item["id"] == active_id for item in list_queries(DB_PATH, saved_only=True)
+        item["id"] == active_id for item in list_queries(DB_PATH, saved_only=True, database_key=database_key)
     ) if active_id else False
     save_col, execute_col = st.columns([1, 5])
     with save_col:
