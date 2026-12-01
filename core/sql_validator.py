@@ -41,7 +41,7 @@ def execute_read_only(sql: str, db_path: Path) -> pd.DataFrame:
     if not sql or not re.match(r"^(SELECT|WITH)\b", sql, flags=re.IGNORECASE):
         raise ValueError("Only a single SELECT query is allowed.")
 
-    connection = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
+    connection = sqlite3.connect(Path(db_path).resolve().as_uri() + "?mode=ro", uri=True)
     connection.row_factory = sqlite3.Row
 
     def authorize(action, arg1, arg2, database, trigger):

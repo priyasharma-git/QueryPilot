@@ -2,12 +2,13 @@
 
 **Ask questions. Get SQL. Explore data.**
 
-QueryPilot is a small Streamlit app that turns plain-English questions into SQLite queries, explains the SQL, validates it, and lets you run it against a sample company database.
+QueryPilot is a small Streamlit app that turns plain-English questions into SQLite queries, explains the SQL, validates it, and lets you run it against either the sample database or your own uploaded SQLite database.
 
 ## Features
 
-- Creates a sample SQLite database with `employees`, `departments`, and `projects` tables on first launch.
-- Reads the schema directly from SQLite and supplies it to an OpenAI-compatible LLM.
+- Creates a sample SQLite database with `employees`, `departments`, and `projects` tables on first launch, or lets you upload a `.db`, `.sqlite`, or `.sqlite3` file (up to 50 MB).
+- Reads tables, views, and declared foreign-key relationships from the selected database and supplies the schema to an OpenAI-compatible LLM.
+- Validates uploaded SQLite files and opens them read-only; uploaded files are kept separate from QueryPilot's own query-history database.
 - Generates a SQLite SELECT query and a short natural-language explanation.
 - Validates generated SQL against SQLite before execution.
 - Uses a bounded self-correction loop: if SQLite reports a syntax or schema error, the LLM gets the error and can try to fix the query up to two times.
@@ -24,6 +25,7 @@ QueryPilot/
 ├── core/
 │   ├── __init__.py
 │   ├── database.py         # Demo database and query history persistence
+│   ├── db_manager.py       # Uploaded SQLite validation and temporary-file handling
 │   ├── schema.py           # Live schema extraction
 │   ├── llm.py              # SQL generation and correction requests
 │   └── sql_validator.py    # Read-only SQL validation and execution
@@ -67,7 +69,7 @@ Requires Python 3.9 or newer.
    streamlit run app.py
    ```
 
-The SQLite database file (`querypilot.db`) is created automatically in the project directory the first time the app starts.
+The app-owned SQLite database file (`querypilot.db`) is created automatically in the project directory. It stores the sample data and query history. Uploaded databases are stored separately in temporary files and are not modified by QueryPilot.
 
 ## Configuration
 
@@ -88,7 +90,7 @@ Never commit your real `.env` file or API key.
 
 ## Safety note
 
-This is a local portfolio demo, not a production SQL execution service. The app accepts a single SELECT/read-only statement, opens SQLite in read-only mode, and applies a SQLite authorizer as a second guard. Generated SQL is validated before it can be executed through the UI. Review the SQL yourself, and do not point this demo at sensitive or production databases.
+This is a local portfolio demo, not a production SQL execution service. Uploaded databases are limited to 50 MB and must pass SQLite integrity and schema checks. The app accepts a single SELECT/read-only statement, opens SQLite in read-only mode, and applies a SQLite authorizer as a second guard. Generated SQL is validated before it can be executed through the UI. Review the SQL yourself, and do not point this demo at sensitive or production databases.
 
 ## Stack
 
