@@ -4,6 +4,7 @@ from pathlib import Path
 import streamlit as st
 from dotenv import load_dotenv
 
+from core.db_manager import remove_uploaded_database, save_uploaded_database
 from core.database import (
     delete_query,
     initialize_database,
@@ -12,7 +13,7 @@ from core.database import (
     set_query_saved,
 )
 from core.llm import correct_sql, generate_sql
-from core.schema import get_schema
+from core.schema import get_schema, get_table_names
 from core.sql_validator import execute_read_only
 
 load_dotenv()
@@ -50,7 +51,10 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 initialize_database(DB_PATH)
-schema = get_schema(DB_PATH)
+active_db_path = DB_PATH
+database_key = "sample"
+database_label = "Sample database"
+upload_error = None
 
 if "active_query_id" not in st.session_state:
     st.session_state.active_query_id = None
@@ -62,10 +66,58 @@ with st.sidebar:
         unsafe_allow_html=True,
     )
     st.divider()
-    st.markdown("**Sample database**")
-    st.caption("SQLite · 3 tables · read-only queries")
-    st.markdown("**Tables**")
-    st.code("employees\ndepartments\nprojects", language="text")
+    st.markdown("**Data source**")
+    source_choice = st.radio(
+        "Choose a database",
+        ["Sample database", "Upload my own"],
+        key="database_source_choice",
+    )
+    if source_choice == "Upload my own":
+        uploaded_file = st.file_uploader(
+            "Choose a SQLite database",
+            type=["db", "sqlite", "sqlite3"],
+            help="Maximum 50 MB. QueryPilot validates the file and opens it read-only.",
+        )
+        if uploaded_file is not None:
+            try:
+                import hashlib
+                upload_bytes = uploaded_file.getvalue()
+                digest = hashlib.sha256(upload_bytes).hexdigest()
+                if st.session_state.get("uploaded_db_digest") != digest:
+                    remove_uploaded_database(st.session_state.get("uploaded_db_path"))
+                    digest, saved_path = save_uploaded_database(upload_bytes, uploaded_file.name)
+                    st.session_state.uploaded_db_digest = digest
+                    st.session_state.uploaded_db_path = str(saved_path)
+                active_db_path = Path(st.session_state.uploaded_db_path)
+                database_key = "upload:" + digest
+                database_label = uploaded_file.name
+            except ValueError as exc:
+                upload_error = str(exc)
+        else:
+            upload_error = "Upload a SQLite database file to start querying it."
+
+    if source_choice == "Sample database":
+        active_db_path = DB_PATH
+        database_key = "sample"
+        database_label = "Sample database"
+    elif not upload_error:
+        st.success(f"Connected: {database_label}")
+
+    if upload_error:
+        st.warning(upload_error)
+    st.caption("SQLite · read-only access")
+    if not upload_error:
+        st.markdown("**Tables and views**")
+        st.code("\\n".join(get_table_names(active_db_path)), language="text")
+
+    if st.session_state.get("last_database_key") != database_key:
+        for state_key in (
+            "generated_sql", "explanation", "generated_for", "validation_error",
+            "query_result", "query_error", "active_query_id", "correction_count",
+        ):
+            st.session_state.pop(state_key, None)
+        st.session_state.last_database_key = database_key
+
     st.divider()
     st.markdown("**Try asking**")
     for index, example in enumerate(EXAMPLES):
@@ -74,7 +126,7 @@ with st.sidebar:
 
     st.divider()
     st.markdown("**Saved queries**")
-    saved_queries = list_queries(DB_PATH, saved_only=True)
+    saved_queries = list_queries(DB_PATH, saved_only=True, database_key=database_key)
     if saved_queries:
         saved_labels = {
             f"{item['question'][:42]} · #{item['id']}": item for item in saved_queries
@@ -94,7 +146,7 @@ with st.sidebar:
         st.caption("Your saved queries will appear here.")
 
     st.markdown("**Recent history**")
-    history = list_queries(DB_PATH, limit=10)
+    history = list_queries(DB_PATH, limit=10, database_key=database_key)
     if history:
         history_labels = {
             f"{item['question'][:38]} · #{item['id']}": item for item in history
@@ -119,7 +171,7 @@ with st.sidebar:
                 st.rerun()
         with delete_col:
             if st.button("Delete", use_container_width=True):
-                delete_query(DB_PATH, history_labels[selected_history]["id"])
+                delete_query(DB_PATH, history_labels[selected_history]["id"], database_key)
                 st.rerun()
     else:
         st.caption("No query history yet.")
@@ -151,7 +203,7 @@ with hint_col:
     )
 
 if generate_clicked:
-    if not question.strip():
+    if upload_error:\n        st.warning(upload_error)\n    elif not question.strip():
         st.warning("Enter a question first.")
     else:
         with st.spinner("Generating and checking SQL…"):
@@ -163,7 +215,7 @@ if generate_clicked:
                 while True:
                     try:
                         # A dry run catches syntax and schema errors before the user executes.
-                        execute_read_only(sql, DB_PATH)
+                        execute_read_only(sql, active_db_path)
                         validation_error = None
                         break
                     except ValueError as exc:
@@ -228,7 +280,7 @@ if st.session_state.get("generated_sql"):
             "★ Saved" if current_saved else "☆ Save query",
             use_container_width=True,
         ):
-            set_query_saved(DB_PATH, active_id, not current_saved)
+            set_query_saved(DB_PATH, active_id, not current_saved, database_key)
             st.rerun()
     with execute_col:
         can_execute = not st.session_state.get("validation_error")
@@ -236,7 +288,7 @@ if st.session_state.get("generated_sql"):
             try:
                 with st.spinner("Running read-only query…"):
                     st.session_state.query_result = execute_read_only(
-                        st.session_state.generated_sql, DB_PATH
+                        st.session_state.generated_sql, active_db_path
                     )
                 st.session_state.query_error = None
             except ValueError as exc:
