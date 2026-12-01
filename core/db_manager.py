@@ -40,6 +40,9 @@ def save_uploaded_database(data: bytes, filename: str) -> tuple[str, Path]:
             if objects == 0:
                 raise ValueError("This database has no user tables or views.")
         return digest, path
+    except sqlite3.DatabaseError as exc:
+        path.unlink(missing_ok=True)
+        raise ValueError(f"SQLite could not open this database: {exc}") from exc
     except Exception:
         path.unlink(missing_ok=True)
         raise
